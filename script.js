@@ -1000,7 +1000,56 @@ function initBooking() {
 }
 
 /* ─────────────────────────────────────────
-   11. Init
+   11. PER100-casus: loops, licht/donker en de meelopende hoofdstukken
+───────────────────────────────────────── */
+function initCasus() {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // loops spelen alleen als ze in beeld zijn
+  const loops = document.querySelectorAll('video[data-loop]');
+  if (loops.length && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((items) => items.forEach((it) => {
+      if (it.isIntersecting && !still) it.target.play().catch(() => {}); else it.target.pause();
+    }), { threshold: 0.15 });
+    loops.forEach((v) => io.observe(v));
+  }
+  // één video met geluid tegelijk
+  const films = [...document.querySelectorAll('.pc-video video')];
+  films.forEach((v) => v.addEventListener('play', () => films.forEach((o) => { if (o !== v) o.pause(); })));
+
+  const set = document.querySelector('[data-schermen]');
+  if (set) {
+    const imgs = [...set.querySelectorAll('.pc-rail img')];
+    const knoppen = [...set.querySelectorAll('[data-mode]')];
+    knoppen.forEach((k) => k.addEventListener('click', () => {
+      knoppen.forEach((o) => o.setAttribute('aria-pressed', String(o === k)));
+      imgs.forEach((im) => { im.src = im.src.replace(/-(licht|donker)\.webp/, `-${k.dataset.mode}.webp`); });
+    }));
+  }
+
+  const balk = document.querySelector('.pc-nav__in');
+  if (!balk) return;
+  const links = [...balk.querySelectorAll('a')];
+  const secties = links.map((a) => document.querySelector(a.hash));
+  const houder = balk.parentElement;
+  const eind = document.querySelector('.pc-eind');
+  let nu = null;
+  const kies = () => {
+    let i = -1;
+    houder.classList.toggle('is-aan', secties[0].getBoundingClientRect().top < innerHeight * 0.75 && eind.getBoundingClientRect().top > innerHeight * 0.85);
+    secties.forEach((s, k) => { if (s.getBoundingClientRect().top < innerHeight * 0.4) i = k; });
+    if (links[i] === nu) return;
+    if (nu) nu.classList.remove('is-active');
+    nu = links[i] || null;
+    if (!nu) return;
+    nu.classList.add('is-active');
+    balk.scrollTo({ left: nu.offsetLeft - (balk.clientWidth - nu.offsetWidth) / 2, behavior: 'smooth' });
+  };
+  addEventListener('scroll', kies, { passive: true });
+  kies();
+}
+
+/* ─────────────────────────────────────────
+   12. Init
 ───────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
   initCursor();
@@ -1019,4 +1068,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initPhotoBox();
   initPhotoLine();
   initBooking();
+  initCasus();
 });

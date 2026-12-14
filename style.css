@@ -792,7 +792,6 @@ h1, h2, h3 { font-weight: 700; }
 
 .hero__name {
   font-size: clamp(3rem, 5.7vw, 5.6rem);
-  white-space: nowrap;
   line-height: 0.9;
 }
 
@@ -3858,3 +3857,8 @@ h1, h2, h3 { font-weight: 700; }
 .subpage--contact { min-height: 0; padding-bottom: clamp(1.5rem, 3vw, 2.5rem); }
 .subpage--contact .subpage__desc a { color: var(--paper); text-decoration: underline; text-underline-offset: 3px; }
 .contact--page { padding-bottom: clamp(5rem, 10vw, 8rem); }
+
+/* naam op twee regels naast de showreel, alleen als er ruimte is */
+@media (min-width: 901px) {
+  .hero__name { white-space: nowrap; }
+}

@@ -297,6 +297,7 @@ const LIGHT_SELECTOR = [
   '.glow', '.project-card', '.bi-card',
   '.spot', '.btn', '.tool-chip', '.subpage__back', '.pw-filter', '.dv-link', '.video-block__cta',
   '.nav__links > li > a', '.nav__drop-btn', '.pw-lightbox__close', '.pl__btn',
+  '.reelcard', '.deck__card', '.choice',
 ].join(', ');
 
 function initLight() {
@@ -419,37 +420,40 @@ function initCopyCommand() {
 }
 
 /* ─────────────────────────────────────────
-   18. Showreel bovenaan de home
-   Kiest liggend of staand op basis van het scherm, speelt stil af
-   en zet het geluid aan op verzoek.
+   18. Video's op de home: showreel-kaart en de waaier bij het resultaat.
+   Klik opent de speler met geluid. De showreel kiest staand of liggend
+   op basis van het scherm.
 ───────────────────────────────────────── */
-function initReel() {
-  const video = document.getElementById('reelVideo');
-  const btn   = document.getElementById('reelSound');
-  if (!video) return;
+function initFilms() {
+  const box = document.getElementById('filmBox');
+  if (!box) return;
+  const video = document.getElementById('filmVideo');
+  const title = document.getElementById('filmTitle');
+  const inner = box.querySelector('.pw-lightbox__inner');
+  const tall = window.matchMedia('(max-aspect-ratio: 1/1)');
+  let opener = null;
 
-  const tall   = window.matchMedia('(max-aspect-ratio: 1/1)');
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('[data-film]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      opener = btn;
+      const useTall = btn.dataset.srcTall && tall.matches;
+      const src = useTall ? btn.dataset.srcTall : btn.dataset.src;
+      inner.classList.toggle('is-wide', Boolean(btn.dataset.srcTall) && !useTall);
+      title.textContent = btn.dataset.title || '';
+      video.src = src;
+      box.showModal();
+      video.play().catch(() => {});
+    });
+  });
 
-  function pick() {
-    const src = tall.matches ? video.dataset.srcTall : video.dataset.srcWide;
-    if (video.dataset.current === src) return;
-    video.poster = tall.matches ? video.dataset.posterTall : video.dataset.posterWide;
-    video.src = src;
-    video.dataset.current = src;
-    if (!reduce || !video.muted) video.play().catch(() => {});
-  }
-
-  pick();
-  tall.addEventListener('change', pick);
-
-  if (!btn) return;
-  const label = btn.querySelector('span');
-  btn.addEventListener('click', () => {
-    video.muted = !video.muted;
-    if (!video.muted) video.play().catch(() => {});
-    btn.setAttribute('aria-pressed', String(!video.muted));
-    label.textContent = video.muted ? 'Geluid aan' : 'Geluid uit';
+  const close = () => box.close();
+  document.getElementById('filmClose').addEventListener('click', close);
+  box.addEventListener('click', (e) => { if (e.target === box) close(); });
+  box.addEventListener('close', () => {
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    opener?.focus({ preventScroll: true });
   });
 }
 
@@ -1064,7 +1068,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initLocalTime();
   initShotFrames();
   initCopyCommand();
-  initReel();
+  initFilms();
   initPhotoBox();
   initPhotoLine();
   initBooking();
